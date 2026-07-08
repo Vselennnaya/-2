@@ -1,0 +1,34 @@
+#define BTN1_PIN PD0  // Датчик 1 на пине D0 (Port D, Bit 0)
+#define BTN2_PIN PD4  // Датчик 2 на пине D4 (Port D, Bit 4)
+#define LED_PIN PC0   // Светодиод на пине A0 (Port C, Bit 0)
+
+void setup() {
+  // Настраиваем входы с подтяжкой
+  DDRD &= ~(1 << BTN1_PIN); // Port D, Bit 0: Input
+  DDRD &= ~(1 << BTN2_PIN); // Port D, Bit 4: Input
+  PORTD |= (1 << BTN1_PIN) | (1 << BTN2_PIN); // Pull-up
+  // Настраиваем выход на порт C
+  DDRC |= (1 << LED_PIN); // Port C, Bit 0: Output
+  PORTC &= ~(1 << LED_PIN); // Гасим светодиод
+}
+void loop() {
+  // 1. Считываем состояние кнопок (Port D)
+  uint8_t state = PIND;
+  // 2. Логика: оба датчика активны (LOGIC 1 = LOW)
+  // Проверяем биты 0 и 4. Так как pull-up, "нажато" = 0.
+  if (((~state) & (1 << BTN1_PIN)) &&
+      ((~state) & (1 << BTN2_PIN))) {
+    // 3. Фильтрация (debounce)
+    delay(50); // Ждем стабилизацию
+    // 4. Подтверждение сигнала
+    state = PIND;
+    if (((~state) & (1 << BTN1_PIN)) &&
+        ((~state) & (1 << BTN2_PIN))) {
+      PORTC |= (1 << LED_PIN); // Зажигаем
+      return; // Завершаем цикл
+    }
+  }
+
+  // 5. Если хоть одна кнопка отпущена
+  PORTC &= ~(1 << LED_PIN); // Гасим
+}
